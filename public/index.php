@@ -13,6 +13,8 @@ require_once __DIR__ . '/../autoload.php';
 
 use Audit\Auditor;
 use Audit\RateLimiter;
+use Audit\Mockup;
+use Audit\SiteProfile;
 
 // État de la page
 $audit    = null;     // Audit\Report si POST réussi
@@ -82,20 +84,37 @@ function siteImage(\Audit\PageContext $page, bool $ogOnly = false): ?string
         $candidates[] = $attr->nodeValue;
     }
     if (!$ogOnly) {
-        $imgs = $page->queryAll('//img[@src]');
+        // Vraie adresse d'une image : les sites "lazy load" cachent l'URL dans
+        // data-src (ou srcset) et mettent une fausse image vide dans src.
+        $realSrc = function (\DOMElement $img): string {
+            foreach (['data-src', 'data-lazy-src', 'data-original', 'src'] as $attr) {
+                $v = trim($img->getAttribute($attr));
+                if ($v !== '' && !str_starts_with($v, 'data:')) {
+                    return $v;
+                }
+            }
+            $srcset = trim($img->getAttribute('srcset') ?: $img->getAttribute('data-srcset'));
+            return $srcset !== '' ? strtok($srcset, ' ,') : '';
+        };
+        $imgs = $page->queryAll('//img');
         foreach ($imgs as $img) {
-            $hint = strtolower($img->getAttribute('src') . ' ' . $img->getAttribute('alt') . ' ' . $img->getAttribute('class'));
-            if (str_contains($hint, 'logo')) {
-                $candidates[] = $img->getAttribute('src');
+            $src  = $realSrc($img);
+            $hint = strtolower($src . ' ' . $img->getAttribute('alt') . ' ' . $img->getAttribute('class'));
+            if ($src !== '' && str_contains($hint, 'logo')) {
+                $candidates[] = $src;
             }
         }
         foreach ($imgs as $img) {
-            if (preg_match('/\.(jpe?g|png|webp)(\?|$)/i', $img->getAttribute('src'))) {
-                $candidates[] = $img->getAttribute('src');
+            $src = $realSrc($img);
+            if (preg_match('/\.(jpe?g|png|webp|avif)(\?|$)/i', $src)) {
+                $candidates[] = $src;
             }
         }
     }
     foreach ($candidates as $src) {
+        if (str_starts_with(trim((string) $src), 'data:')) {
+            continue; // image "vide" encodée dans la page : inutilisable
+        }
         $url = \Audit\UrlGuard::absolute((string) $src, $page->url);
         if ($url && preg_match('#^https?://#i', $url)) {
             return $url;
@@ -217,6 +236,56 @@ function serp(string $text, int $max): string
           <li class="count-fail"><strong><?= $counts['fail'] ?></strong> À corriger</li>
         </ul>
       </div>
+    </section>
+
+    <?php
+      // ===== Avant / après refonte =====
+      $profil  = new SiteProfile($audit->page);
+      $maquette = (new Mockup($profil))->html();
+      // Capture du site actuel : service gratuit mShots (WordPress.com)
+      $capture = 'https://s.wordpress.com/mshots/v1/' . rawurlencode($audit->page->url) . '?w=1200&h=900';
+    ?>
+    <section class="redesign">
+      <h2>🎨 Votre site, avant / après refonte</h2>
+      <p class="redesign-sub">Une maquette créée automatiquement avec <strong>votre propre contenu</strong> : nom, textes, téléphone, photos.</p>
+
+      <div class="redesign-grid">
+        <div class="redesign-col">
+          <div class="redesign-head">
+            <span class="compare-label label-before">❌ Aujourd'hui</span>
+          </div>
+          <div class="browser">
+            <div class="browser-bar"><span></span><span></span><span></span><em><?= htmlspecialchars($audit->page->host()) ?></em></div>
+            <div class="browser-viewport">
+              <img id="capture" class="browser-shot" src="<?= htmlspecialchars($capture) ?>"
+                   alt="" referrerpolicy="no-referrer">
+            </div>
+            <p id="capture-wait" class="browser-wait">⏳ Capture du site en cours…</p>
+          </div>
+        </div>
+
+        <div class="redesign-col">
+          <div class="redesign-head">
+            <span class="compare-label label-after">✅ Après refonte</span>
+            <div class="theme-switch" role="group" aria-label="Style de la maquette">
+              <button type="button" class="is-active" data-theme="theme-artisan">Artisan</button>
+              <button type="button" data-theme="theme-premium">Premium</button>
+              <button type="button" data-theme="theme-colore">Coloré</button>
+            </div>
+          </div>
+          <div class="browser">
+            <div class="browser-bar"><span></span><span></span><span></span><em><?= htmlspecialchars($audit->page->host()) ?></em></div>
+            <div class="browser-viewport">
+              <iframe id="maquette" class="browser-frame" title="Maquette après refonte"
+                      sandbox="allow-same-origin" srcdoc="<?= htmlspecialchars($maquette) ?>"></iframe>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="preview-note">
+        Maquette d'exemple, non contractuelle. Les textes entre [crochets] sont à compléter.
+        Capture du site actuel réalisée par le service gratuit mShots (WordPress.com).
+      </p>
     </section>
 
     <section class="categories">
@@ -403,6 +472,50 @@ function serp(string $text, int $max): string
 </footer>
 
 <script>
+  // ---- Maquette : changement de style (Artisan / Premium / Coloré)
+  document.querySelectorAll('.theme-switch button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const frame = document.getElementById('maquette');
+      frame.contentDocument.documentElement.className = btn.dataset.theme;
+      document.querySelectorAll('.theme-switch button').forEach(b => b.classList.toggle('is-active', b === btn));
+    });
+  });
+
+  // ---- Les deux aperçus sont affichés "en taille ordinateur" (1200 px de large)
+  // puis réduits à la largeur de la colonne, comme une capture d'écran.
+  const LARGEUR_PC = 1200;
+  const ajuster = () => {
+    document.querySelectorAll('.browser-viewport').forEach(vp => {
+      const echelle = vp.clientWidth / LARGEUR_PC;
+      vp.style.height = (vp.clientWidth * 0.75) + 'px';          // format 4/3
+      const frame = vp.querySelector('iframe');
+      if (frame) {
+        frame.style.transform = `scale(${echelle})`;
+        frame.style.height = (LARGEUR_PC * 0.75) + 'px';
+      }
+    });
+  };
+  ajuster();
+  window.addEventListener('resize', ajuster);
+
+  // ---- Capture du site actuel : mShots met quelques secondes à la fabriquer.
+  // La 1re réponse est souvent une image d'attente : on recharge 3 fois.
+  (() => {
+    const img = document.getElementById('capture');
+    const wait = document.getElementById('capture-wait');
+    if (!img) return;
+    let essais = 0;
+    const recharger = () => {
+      if (essais++ >= 3) { img.hidden = true; wait.textContent = 'Capture indisponible pour ce site.'; return; }
+      setTimeout(() => { img.src = img.src.replace(/&r=\d+$/, '') + '&r=' + essais; }, 5000);
+    };
+    img.addEventListener('load', () => {
+      // L'image d'attente de mShots fait 400×300 : on attend la vraie capture
+      if (img.naturalWidth <= 400) { recharger(); } else { wait.hidden = true; }
+    });
+    img.addEventListener('error', recharger);
+  })();
+
   // PDF : on déplie tous les "code avant / après" avant l'impression
   window.addEventListener('beforeprint', () => {
     document.querySelectorAll('details.code-compare').forEach(d => d.open = true);

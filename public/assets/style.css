@@ -613,3 +613,51 @@ button, input { font: inherit; }
 
 /* Aperçu unique quand le site est déjà optimisé */
 .serp-single, .social-single { max-width: 520px; }
+
+/* ============================================================
+   Avant / après refonte — capture réelle + maquette
+   ============================================================ */
+.redesign {
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 24px;
+  margin: 24px 0;
+}
+.redesign h2 { margin-bottom: 4px; }
+.redesign-sub { color: var(--gray-700); margin-bottom: 18px; }
+.redesign-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.redesign-col { min-width: 0; }
+.redesign-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-height: 38px; margin-bottom: 4px; }
+
+.theme-switch { display: inline-flex; background: var(--gray-100); border-radius: 999px; padding: 3px; margin-bottom: 6px; }
+.theme-switch button {
+  border: 0; background: transparent; cursor: pointer;
+  font: inherit; font-size: 0.78rem; font-weight: 600; color: var(--gray-700);
+  padding: 4px 12px; border-radius: 999px;
+}
+.theme-switch button.is-active { background: var(--white); color: var(--green-700); box-shadow: var(--shadow-sm); }
+
+/* Faux navigateur autour des deux aperçus */
+.browser {
+  position: relative;
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--gray-50);
+}
+.browser-bar { display: flex; align-items: center; gap: 5px; padding: 7px 10px; background: var(--gray-100); border-bottom: 1px solid var(--gray-200); }
+.browser-bar span { width: 9px; height: 9px; border-radius: 50%; background: var(--gray-300); }
+.browser-bar em { margin-left: 8px; font-style: normal; font-size: 0.72rem; color: var(--gray-500); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.browser-viewport { position: relative; overflow: hidden; height: 360px; background: #fff; }
+.browser-shot  { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.browser-frame { display: block; width: 1200px; height: 900px; border: 0; background: #fff; transform-origin: 0 0; }
+.browser-wait  { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 0.8rem; color: var(--gray-500); }
+
+@media (max-width: 800px) {
+  .redesign-grid { grid-template-columns: 1fr; }
+}
+@media print {
+  .theme-switch, .browser-wait { display: none; }
+}
