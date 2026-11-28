@@ -257,7 +257,17 @@ function serp(string $text, int $max): string
             $showGoogle = ($rTitle && $rTitle->before !== null) || ($rDesc && $rDesc->before !== null);
             $showSocial = $rOg && $rOg->before !== null;
         ?>
-          <?php if ($showGoogle): ?>
+          <?php if (!$showGoogle): ?>
+            <div class="preview-block">
+              <h3 class="preview-title">👁️ Votre site dans les résultats Google</h3>
+              <span class="compare-label label-after">✅ Déjà optimisé</span>
+              <div class="serp serp-single">
+                <span class="serp-url"><?= htmlspecialchars($host) ?></span>
+                <span class="serp-title"><?= htmlspecialchars(serp((string) $titleNow, 60)) ?></span>
+                <span class="serp-desc"><?= htmlspecialchars(serp((string) $descNow, 160)) ?></span>
+              </div>
+            </div>
+          <?php else: ?>
             <div class="preview-block">
               <h3 class="preview-title">👁️ Votre site dans les résultats Google</h3>
               <div class="compare-grid">
@@ -284,7 +294,25 @@ function serp(string $text, int $max): string
             </div>
           <?php endif; ?>
 
-          <?php if ($showSocial): ?>
+          <?php if (!$showSocial):
+              $ogT = $audit->page->queryAll('//meta[@property="og:title"]/@content');
+              $ogD = $audit->page->queryAll('//meta[@property="og:description"]/@content');
+          ?>
+            <div class="preview-block">
+              <h3 class="preview-title">💬 Votre site partagé sur LinkedIn, Facebook, WhatsApp…</h3>
+              <span class="compare-label label-after">✅ Déjà optimisé</span>
+              <div class="social-card social-single">
+                <?php if ($imgNow): ?>
+                  <img class="social-photo" src="<?= htmlspecialchars($imgNow) ?>" alt="Image de partage du site" loading="lazy" referrerpolicy="no-referrer">
+                <?php endif; ?>
+                <div class="social-body">
+                  <span class="social-host"><?= htmlspecialchars($host) ?></span>
+                  <span class="social-title"><?= htmlspecialchars(serp((string) ($ogT[0]->nodeValue ?? $titleNow), 70)) ?></span>
+                  <span class="social-desc"><?= htmlspecialchars(serp((string) ($ogD[0]->nodeValue ?? $descNow), 110)) ?></span>
+                </div>
+              </div>
+            </div>
+          <?php else: ?>
             <div class="preview-block">
               <h3 class="preview-title">💬 Votre site partagé sur LinkedIn, Facebook, WhatsApp…</h3>
               <div class="compare-grid">
