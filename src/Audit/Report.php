@@ -39,7 +39,14 @@ final class Report
         if ($max === 0.0) {
             return 0;
         }
-        return (int) round(($earned / $max) * 100);
+        $score = (int) round(($earned / $max) * 100);
+
+        // Une page en erreur (404, 500...) n'est pas consultable : même si
+        // le reste est bien fait, elle ne peut pas dépasser 30/100 (note E).
+        if ($this->page->statusCode >= 400) {
+            $score = min($score, 30);
+        }
+        return $score;
     }
 
     /**

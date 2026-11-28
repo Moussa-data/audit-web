@@ -54,13 +54,7 @@ final class PrivacyCheck implements CheckInterface
 
     private function checkCookieBanner(PageContext $page, bool $hasTracker): CheckResult
     {
-        $haystack = mb_strtolower($page->html);
-        $hasBannerHint = (
-            str_contains($haystack, 'cookie')
-            || str_contains($haystack, 'consentement')
-            || str_contains($haystack, 'rgpd')
-            || str_contains($haystack, 'gdpr')
-        );
+        $hasBannerHint = $this->hasConsentTool($page) || $this->hasCookieText($page);
 
         // Si pas de tracker détecté, le besoin est moindre → info au lieu de fail
         if (!$hasTracker && !$hasBannerHint) {
@@ -85,6 +79,46 @@ final class PrivacyCheck implements CheckInterface
             status: Status::PASS, weight: 8,
             message: 'Mention de cookies / consentement détectée dans la page.',
         );
+    }
+
+    /**
+     * Outils de consentement (CMP) les plus courants, repérés par leur script.
+     * Beaucoup affichent la bannière en JavaScript : le texte n'est pas dans le HTML.
+     */
+    private function hasConsentTool(PageContext $page): bool
+    {
+        $cmps = [
+            'tarteaucitron', 'axeptio', 'cookiebot', 'didomi', 'onetrust',
+            'cookieyes', 'complianz', 'quantcast', 'iubenda', 'usercentrics',
+            'cookie-law-info', 'cookie-notice', 'klaro', 'orejime',
+        ];
+        $html = mb_strtolower($page->html);
+        foreach ($cmps as $cmp) {
+            if (str_contains($html, $cmp)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Cherche "cookie", "consentement"... dans le TEXTE VISIBLE uniquement.
+     * Avant, le mot "cookie" dans un script (document.cookie) suffisait à
+     * valider la bannière → faux positif.
+     */
+    private function hasCookieText(PageContext $page): bool
+    {
+        $text = '';
+        foreach ($page->queryAll('//body//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::noscript)]') as $node) {
+            $text .= ' ' . $node->nodeValue;
+        }
+        $text = mb_strtolower($text);
+        foreach (['cookie', 'consentement', 'rgpd', 'gdpr', 'traceurs'] as $mot) {
+            if (str_contains($text, $mot)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private function checkLegalLinks(PageContext $page): CheckResult

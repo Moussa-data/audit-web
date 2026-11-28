@@ -98,16 +98,23 @@ final class AccessibilityCheck implements CheckInterface
             );
         }
 
+        // On liste une seule fois tous les <label for="..."> de la page.
+        // (Plus fiable que de construire une XPath avec l'id : un id contenant
+        // une apostrophe cassait la requête.)
+        $labelFor = [];
+        foreach ($page->queryAll('//label[@for]') as $label) {
+            $labelFor[$label->getAttribute('for')] = true;
+        }
+
         $orphans = 0;
         foreach ($inputs as $input) {
             $id        = $input->getAttribute('id');
             $hasAriaLb = $input->hasAttribute('aria-label') || $input->hasAttribute('aria-labelledby');
-            $hasLabel  = false;
-            if ($id) {
-                $labels = $page->queryAll("//label[@for='$id']");
-                $hasLabel = !empty($labels);
-            }
-            if (!$hasLabel && !$hasAriaLb) {
+            $hasFor    = $id !== '' && isset($labelFor[$id]);
+            // Label "englobant" : <label>Nom <input></label> — tout aussi valide
+            $isWrapped = $page->xpath->evaluate('count(ancestor::label)', $input) > 0;
+
+            if (!$hasFor && !$isWrapped && !$hasAriaLb) {
                 $orphans++;
             }
         }

@@ -7,10 +7,13 @@ use Audit\PageContext;
 use Audit\Status;
 
 /**
- * PerformanceCheck — temps de chargement + poids + nombre de requêtes.
+ * PerformanceCheck — temps de réponse du serveur + poids + nombre de requêtes.
+ *
+ * Attention : on mesure le temps pour récupérer le HTML seul (côté serveur),
+ * pas le chargement complet de la page dans un navigateur (images, JS...).
  *
  * On évalue 3 sous-critères :
- *  1. Temps de réponse total (idéalement < 1000 ms, acceptable < 3000)
+ *  1. Temps de réponse du serveur pour le HTML (idéalement < 1000 ms, acceptable < 3000)
  *  2. Poids HTML (idéalement < 100 KB, acceptable < 500 KB)
  *  3. Nombre de ressources externes chargées (CSS, JS, images > 30 = lourd)
  */
@@ -34,18 +37,18 @@ final class PerformanceCheck implements CheckInterface
     {
         $ms = $page->loadTimeMs;
         [$status, $msg] = match (true) {
-            $ms < 1000  => [Status::PASS, "Temps de chargement excellent ($ms ms)."],
-            $ms < 3000  => [Status::WARN, "Temps de chargement correct ($ms ms) — viser < 1 s."],
-            default     => [Status::FAIL, "Temps de chargement lent ($ms ms) — optimisation urgente."],
+            $ms < 1000  => [Status::PASS, "Le serveur répond très vite ($ms ms pour le HTML)."],
+            $ms < 3000  => [Status::WARN, "Le serveur répond correctement ($ms ms pour le HTML) — viser < 1 s."],
+            default     => [Status::FAIL, "Le serveur répond lentement ($ms ms pour le HTML) — optimisation urgente."],
         };
         return new CheckResult(
-            name:    'Temps de chargement',
+            name:    'Temps de réponse du serveur',
             category: $this->category(),
             status:  $status,
             message: $msg,
             weight:  15,
             advice:  $status !== Status::PASS
-                ? 'Activer la compression gzip, réduire les images, mettre en cache côté serveur.'
+                ? 'Activer la compression gzip, mettre en cache côté serveur, choisir un hébergement plus rapide.'
                 : null,
         );
     }

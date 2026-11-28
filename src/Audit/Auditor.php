@@ -5,6 +5,7 @@ namespace Audit;
 use Audit\Checks\AccessibilityCheck;
 use Audit\Checks\CheckInterface;
 use Audit\Checks\FaviconCheck;
+use Audit\Checks\HttpStatusCheck;
 use Audit\Checks\MobileCheck;
 use Audit\Checks\PerformanceCheck;
 use Audit\Checks\PrivacyCheck;
@@ -39,6 +40,7 @@ final class Auditor
         // Si aucun check n'est passé, on utilise la liste par défaut.
         // C'est une "factory" implicite : facile à étendre.
         $this->checks = $checks ?? [
+            new HttpStatusCheck(),
             new PerformanceCheck(),
             new SeoCheck(),
             new FaviconCheck(),
