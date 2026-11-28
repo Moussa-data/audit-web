@@ -71,7 +71,7 @@ Ou avec **Herd / Laravel Valet / XAMPP** : pointe la racine sur `audit-web/` et 
 
 ## 🧪 Sites à tester
 
-- `https://moussa-wane-camara.netlify.app` — ton portfolio (devrait scorer A)
+- `https://moussa-wanecamara.netlify.app` — ton portfolio (devrait scorer A)
 - `http://exemple.com` — un site très simple
 - N'importe quel site de prospect ! C'est tout l'intérêt 😄
 

@@ -25,7 +25,7 @@ final class PageFetcher
 {
     public function __construct(
         private readonly int $timeoutSeconds = 10,
-        private readonly string $userAgent = 'Mozilla/5.0 (compatible; AuditWebBot/1.0; +https://moussa-wane-camara.netlify.app)',
+        private readonly string $userAgent = 'Mozilla/5.0 (compatible; AuditWebBot/1.0; +https://moussa-wanecamara.netlify.app)',
     ) {}
 
     /**

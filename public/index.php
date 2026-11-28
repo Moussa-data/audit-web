@@ -53,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       </svg>
       <span>Audit<strong>Web</strong></span>
     </a>
-    <a href="https://moussa-wane-camara.netlify.app" class="topbar-link" target="_blank" rel="noopener">
+    <a href="https://moussa-wanecamara.netlify.app" class="topbar-link" target="_blank" rel="noopener">
       Portfolio →
     </a>
   </div>
@@ -178,7 +178,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <section class="cta">
       <h2>Tu veux que je t'aide à corriger tout ça ?</h2>
       <p>Je suis Moussa, développeur web freelance à Vaucresson (92). Je fais des refontes claires, rapides, qui transforment ton site en machine à leads.</p>
-      <a href="https://moussa-wane-camara.netlify.app#contact" class="btn">Discuter de mon site</a>
+      <a href="https://moussa-wanecamara.netlify.app#contact" class="btn">Discuter de mon site</a>
     </section>
   <?php endif; ?>
 
@@ -188,7 +188,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <div class="container">
     <p>
       Audit Web · projet open-source ·
-      conçu par <a href="https://moussa-wane-camara.netlify.app">Moussa WANE CAMARA</a>
+      conçu par <a href="https://moussa-wanecamara.netlify.app">Moussa WANE CAMARA</a>
       © <?= date('Y') ?>
     </p>
   </div>
