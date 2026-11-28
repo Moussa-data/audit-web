@@ -47,6 +47,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
+
+/** Cherche un résultat par son nom (ex : "Balise <title>"). */
+function findResult(\Audit\Report $report, string $name): ?\Audit\CheckResult
+{
+    foreach ($report->results as $r) {
+        if ($r->name === $name) {
+            return $r;
+        }
+    }
+    return null;
+}
+
+/** Extrait le texte d'une balise <title> ou d'un attribut content="" dans un exemple "après". */
+function textFromCode(?string $code, string $pattern): ?string
+{
+    if ($code && preg_match($pattern, $code, $m)) {
+        return html_entity_decode($m[1], ENT_QUOTES);
+    }
+    return null;
+}
+
+/** Coupe un texte comme le fait Google dans ses résultats. */
+function serp(string $text, int $max): string
+{
+    return mb_strlen($text) > $max ? rtrim(mb_substr($text, 0, $max)) . '…' : $text;
+}
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -172,6 +198,82 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php foreach ($audit->groupedByCategory() as $cat => $items): ?>
       <section class="cat-detail">
         <h2><?= htmlspecialchars($cat) ?></h2>
+
+        <?php if ($cat === 'SEO'):
+            $rTitle = findResult($audit, 'Balise <title>');
+            $rDesc  = findResult($audit, 'Meta description');
+            $rOg    = findResult($audit, 'Open Graph (partage social)');
+            $host   = $audit->page->host();
+
+            // AVANT : ce que Google et les réseaux sociaux voient aujourd'hui
+            $titleNow = $audit->page->title();
+            $descNow  = $audit->page->metaContent('description');
+            $ogTitle  = $audit->page->queryAll('//meta[@property="og:title"]');
+            $ogImage  = $audit->page->queryAll('//meta[@property="og:image"]');
+
+            // APRÈS : on reprend les exemples corrigés des vérifications
+            $titleAfter = textFromCode($rTitle?->after, '#<title>(.*?)</title>#s') ?? $titleNow;
+            $descAfter  = textFromCode($rDesc?->after, '#content="(.*?)"#s') ?? $descNow;
+
+            $showGoogle = ($rTitle && $rTitle->before !== null) || ($rDesc && $rDesc->before !== null);
+            $showSocial = $rOg && $rOg->before !== null;
+        ?>
+          <?php if ($showGoogle): ?>
+            <div class="preview-block">
+              <h3 class="preview-title">👁️ Votre site dans les résultats Google</h3>
+              <div class="compare-grid">
+                <div class="compare-col">
+                  <span class="compare-label label-before">❌ Aujourd'hui</span>
+                  <div class="serp">
+                    <span class="serp-url"><?= htmlspecialchars($host) ?></span>
+                    <span class="serp-title"><?= htmlspecialchars($titleNow ? serp($titleNow, 60) : $host) ?></span>
+                    <span class="serp-desc <?= $descNow ? '' : 'serp-missing' ?>">
+                      <?= htmlspecialchars($descNow ? serp($descNow, 160) : 'Aucune description : Google affiche un morceau de texte pris au hasard dans la page…') ?>
+                    </span>
+                  </div>
+                </div>
+                <div class="compare-col">
+                  <span class="compare-label label-after">✅ Après correction</span>
+                  <div class="serp">
+                    <span class="serp-url"><?= htmlspecialchars($host) ?></span>
+                    <span class="serp-title"><?= htmlspecialchars(serp((string) $titleAfter, 60)) ?></span>
+                    <span class="serp-desc"><?= htmlspecialchars(serp((string) $descAfter, 160)) ?></span>
+                  </div>
+                </div>
+              </div>
+              <p class="preview-note">Les textes entre [crochets] sont à remplacer par les vraies informations de l'entreprise.</p>
+            </div>
+          <?php endif; ?>
+
+          <?php if ($showSocial): ?>
+            <div class="preview-block">
+              <h3 class="preview-title">💬 Votre site partagé sur LinkedIn, Facebook, WhatsApp…</h3>
+              <div class="compare-grid">
+                <div class="compare-col">
+                  <span class="compare-label label-before">❌ Aujourd'hui</span>
+                  <div class="social-card">
+                    <div class="social-img <?= $ogImage ? '' : 'social-img-empty' ?>"><?= $ogImage ? '🖼️ image' : 'Aucune image' ?></div>
+                    <div class="social-body">
+                      <span class="social-host"><?= htmlspecialchars($host) ?></span>
+                      <span class="social-title"><?= htmlspecialchars($ogTitle ? 'Titre présent' : 'Titre deviné par le réseau social') ?></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="compare-col">
+                  <span class="compare-label label-after">✅ Après correction</span>
+                  <div class="social-card">
+                    <div class="social-img social-img-ok">Votre photo ou logo<br><small>1200 × 630 px</small></div>
+                    <div class="social-body">
+                      <span class="social-host"><?= htmlspecialchars($host) ?></span>
+                      <span class="social-title"><?= htmlspecialchars(serp((string) ($titleNow ?: $titleAfter), 70)) ?></span>
+                      <span class="social-desc"><?= htmlspecialchars(serp((string) ($descNow ?: $descAfter), 110)) ?></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <?php endif; ?>
+        <?php endif; ?>
         <ul class="check-list">
           <?php foreach ($items as $r): ?>
             <li class="check check-<?= $r->status->value ?>">
@@ -183,6 +285,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <p class="check-msg"><?= htmlspecialchars($r->message) ?></p>
                 <?php if ($r->advice): ?>
                   <p class="check-advice">💡 <?= htmlspecialchars($r->advice) ?></p>
+                <?php endif; ?>
+                <?php if ($r->before !== null && $r->after !== null): ?>
+                  <details class="code-compare">
+                    <summary>Voir le code avant / après</summary>
+                    <div class="compare-grid">
+                      <div class="compare-col">
+                        <span class="compare-label label-before">❌ Avant</span>
+                        <pre class="code"><code><?= htmlspecialchars($r->before) ?></code></pre>
+                      </div>
+                      <div class="compare-col">
+                        <span class="compare-label label-after">✅ Après</span>
+                        <pre class="code"><code><?= htmlspecialchars($r->after) ?></code></pre>
+                      </div>
+                    </div>
+                  </details>
                 <?php endif; ?>
               </div>
             </li>
@@ -210,5 +327,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   </div>
 </footer>
 
+<script>
+  // PDF : on déplie tous les "code avant / après" avant l'impression
+  window.addEventListener('beforeprint', () => {
+    document.querySelectorAll('details.code-compare').forEach(d => d.open = true);
+  });
+</script>
 </body>
 </html>

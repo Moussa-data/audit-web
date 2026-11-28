@@ -76,6 +76,23 @@ final class PageContext
         return null;
     }
 
+    /**
+     * Code HTML d'un élément, tel qu'il est écrit sur le site (raccourci si trop long).
+     * Sert aux exemples "avant / après" du rapport.
+     */
+    public function snippet(\DOMNode $node, int $max = 220): string
+    {
+        $html = trim((string) $this->document->saveHTML($node));
+        $html = preg_replace('/\s+/', ' ', $html);
+        return mb_strlen($html) > $max ? mb_substr($html, 0, $max) . '…' : $html;
+    }
+
+    /** Domaine affiché (ex : "www.exemple.fr"), pour les aperçus visuels. */
+    public function host(): string
+    {
+        return (string) parse_url($this->url, PHP_URL_HOST);
+    }
+
     /** Liste de tous les nodes correspondant à une XPath. */
     public function queryAll(string $xpath): array
     {

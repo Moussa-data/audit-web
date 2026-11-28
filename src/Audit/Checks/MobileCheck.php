@@ -46,6 +46,8 @@ final class MobileCheck implements CheckInterface
                 status: Status::FAIL, weight: 20,
                 message: 'Balise viewport manquante — site illisible sur mobile.',
                 advice: 'Ajouter <meta name="viewport" content="width=device-width, initial-scale=1"> dans <head>.',
+                before: "<head>\n  <!-- aucune balise viewport -->\n</head>",
+                after:  "<head>\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n</head>",
             );
         }
         $ok = stripos($viewport, 'width=device-width') !== false;
@@ -56,6 +58,8 @@ final class MobileCheck implements CheckInterface
                 ? 'Viewport configuré correctement (width=device-width).'
                 : 'Viewport présent mais sans width=device-width.',
             advice: $ok ? null : 'Recommander : width=device-width, initial-scale=1.',
+            before: $ok ? null : '<meta name="viewport" content="' . htmlspecialchars($viewport, ENT_QUOTES) . '">',
+            after:  $ok ? null : '<meta name="viewport" content="width=device-width, initial-scale=1">',
         );
     }
 
@@ -101,6 +105,8 @@ final class MobileCheck implements CheckInterface
                 ? 'Présence de media queries détectée — site adaptatif probable.'
                 : 'Aucune media query détectée (ni inline, ni dans les CSS externes).',
             advice: $responsive ? null : 'Vérifie que ton CSS contient bien des @media pour les écrans mobiles.',
+            before: $responsive ? null : ".menu { display: flex; }\n/* aucune règle pour les petits écrans */",
+            after:  $responsive ? null : ".menu { display: flex; }\n\n/* Sur téléphone : le menu passe en colonne */\n@media (max-width: 768px) {\n  .menu { flex-direction: column; }\n}",
         );
     }
 
