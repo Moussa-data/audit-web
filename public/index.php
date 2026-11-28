@@ -12,6 +12,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../autoload.php';
 
 use Audit\Auditor;
+use Audit\RateLimiter;
 
 // État de la page
 $audit    = null;     // Audit\Report si POST réussi
@@ -24,11 +25,22 @@ $cssVer  = file_exists($cssPath) ? filemtime($cssPath) : 1;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $urlInput = trim($_POST['url'] ?? '');
-    try {
-        $auditor = new Auditor();
-        $audit   = $auditor->audit($urlInput);
-    } catch (\Throwable $e) {
-        $error = $e->getMessage();
+
+    // Anti-spam : 10 audits maximum par visiteur et par heure
+    $limiteur = new RateLimiter(__DIR__ . '/../storage/ratelimit');
+    $attente  = $limiteur->enregistrer($_SERVER['REMOTE_ADDR'] ?? 'inconnu');
+
+    if ($attente > 0) {
+        $minutes = (int) ceil($attente / 60);
+        $error = "Tu as lancé beaucoup d'audits en peu de temps. "
+               . "Réessaie dans $minutes minute" . ($minutes > 1 ? 's' : '') . " 🙂";
+    } else {
+        try {
+            $auditor = new Auditor();
+            $audit   = $auditor->audit($urlInput);
+        } catch (\Throwable $e) {
+            $error = $e->getMessage();
+        }
     }
 }
 ?>

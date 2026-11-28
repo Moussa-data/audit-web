@@ -156,6 +156,9 @@ final class MobileCheck implements CheckInterface
         curl_setopt_array($ch, UrlGuard::curlPinOptions($target) + [
             CURLOPT_URL            => $url,
             CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_NOPROGRESS     => false,
+            // Coupe si la feuille CSS dépasse 1 Mo (protection mémoire)
+            CURLOPT_XFERINFOFUNCTION => fn($ch, $total, $recu) => $recu > 1024 * 1024 ? 1 : 0,
             CURLOPT_TIMEOUT        => self::FETCH_TIMEOUT,
             CURLOPT_CONNECTTIMEOUT => 2,
             CURLOPT_SSL_VERIFYPEER => true,

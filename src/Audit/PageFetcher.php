@@ -23,6 +23,9 @@ use RuntimeException;
  */
 final class PageFetcher
 {
+    /** Taille max téléchargée : au-delà, on coupe (protection mémoire). */
+    public const MAX_BYTES = 5 * 1024 * 1024; // 5 Mo
+
     public function __construct(
         private readonly int $timeoutSeconds = 10,
         private readonly string $userAgent = 'Mozilla/5.0 (compatible; AuditWebBot/1.0; +https://moussa-wanecamara.netlify.app)',
@@ -49,10 +52,21 @@ final class PageFetcher
         while (true) {
             $target = UrlGuard::check($url);
 
+            // On reçoit la page morceau par morceau : si elle dépasse 5 Mo,
+            // on coupe tout de suite au lieu de saturer la mémoire du serveur.
+            $response = '';
+            $tropLourd = false;
             $ch = curl_init();
             curl_setopt_array($ch, UrlGuard::curlPinOptions($target) + [
                 CURLOPT_URL            => $url,
-                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_WRITEFUNCTION  => function ($ch, string $morceau) use (&$response, &$tropLourd): int {
+                    if (strlen($response) + strlen($morceau) > self::MAX_BYTES) {
+                        $tropLourd = true;
+                        return 0; // renvoyer 0 = "stop" pour cURL
+                    }
+                    $response .= $morceau;
+                    return strlen($morceau);
+                },
                 CURLOPT_HEADER         => true,           // inclut les headers dans la réponse
                 CURLOPT_TIMEOUT        => $this->timeoutSeconds,
                 CURLOPT_CONNECTTIMEOUT => 5,
@@ -62,9 +76,13 @@ final class PageFetcher
                 CURLOPT_ENCODING       => '',             // accept gzip/deflate
             ]);
 
-            $response = curl_exec($ch);
+            $ok = curl_exec($ch);
 
-            if ($response === false) {
+            if ($tropLourd) {
+                curl_close($ch);
+                throw new RuntimeException("Page trop lourde (plus de 5 Mo) : audit impossible.");
+            }
+            if ($ok === false) {
                 $err = curl_error($ch);
                 curl_close($ch);
                 throw new RuntimeException("Impossible de récupérer l'URL : $err");
