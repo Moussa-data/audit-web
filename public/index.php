@@ -19,6 +19,10 @@ $audit    = null;     // Audit\Report si POST réussi
 $urlInput = '';
 $error    = null;
 
+// Dossier d'installation du site : "" à la racine, "/audit" si le site vit
+// sur moussa.alwaysdata.net/audit. Tous les liens internes s'appuient dessus.
+$base = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+
 // Cache busting du CSS — le fichier est dans public/assets/ (même niveau qu'index.php)
 $cssPath = __DIR__ . '/assets/style.css';
 $cssVer  = file_exists($cssPath) ? filemtime($cssPath) : 1;
@@ -52,13 +56,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <title>Audit Web — Score ton site en 30 sec | Moussa WANE CAMARA</title>
   <meta name="description" content="Audit gratuit en 30 sec : performance, SEO, mobile, sécurité, accessibilité, RGPD. Note sur 100 + recommandations actionnables." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='10' fill='%2316a34a'/><path d='M9 12l2 2 4-4' stroke='white' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
-  <link rel="stylesheet" href="/assets/style.css?v=<?= $cssVer ?>" />
+  <link rel="stylesheet" href="<?= $base ?>/assets/style.css?v=<?= $cssVer ?>" />
 </head>
 <body>
 
 <header class="topbar">
   <div class="container topbar-inner">
-    <a href="/" class="brand">
+    <a href="<?= $base ?>/" class="brand">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <circle cx="12" cy="12" r="10" fill="currentColor"/>
         <path d="M9 12l2 2 4-4" stroke="white" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
@@ -112,7 +116,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <section class="error-card">
       <h2>⚠ Audit impossible</h2>
       <p><?= htmlspecialchars($error) ?></p>
-      <a href="/" class="btn btn-ghost">← Réessayer avec une autre URL</a>
+      <a href="<?= $base ?>/" class="btn btn-ghost">← Réessayer avec une autre URL</a>
     </section>
 
   <?php else: /* audit présent */ ?>
@@ -121,7 +125,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <section class="report-head">
       <div class="report-toolbar">
-        <a href="/" class="back-link">← Nouvel audit</a>
+        <a href="<?= $base ?>/" class="back-link">← Nouvel audit</a>
         <button type="button" class="btn-print" onclick="window.print()" aria-label="Télécharger le rapport en PDF">
           📄 Télécharger en PDF
         </button>
