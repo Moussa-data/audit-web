@@ -1,0 +1,500 @@
+/* ============================================================
+   Audit Web — feuille de style principale
+   Palette cohérente avec EcoRide pour montrer un univers visuel
+   ============================================================ */
+
+:root {
+  --green-50:  #f0fdf4;
+  --green-100: #dcfce7;
+  --green-500: #22c55e;
+  --green-600: #16a34a;
+  --green-700: #15803d;
+
+  --orange:    #f59e0b;
+  --orange-50: #fef3c7;
+  --red:       #ef4444;
+  --red-50:    #fee2e2;
+
+  --gray-50:  #f9fafb;
+  --gray-100: #f3f4f6;
+  --gray-200: #e5e7eb;
+  --gray-300: #d1d5db;
+  --gray-500: #6b7280;
+  --gray-700: #374151;
+  --gray-900: #111827;
+
+  --white: #ffffff;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --container: 980px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--gray-900);
+  background: var(--gray-50);
+  line-height: 1.55;
+}
+a { color: var(--green-700); text-decoration: none; }
+a:hover { text-decoration: underline; }
+ul { list-style: none; }
+button, input { font: inherit; }
+
+.container {
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+
+/* ===== Topbar ===== */
+.topbar {
+  background: var(--white);
+  border-bottom: 1px solid var(--gray-200);
+  position: sticky; top: 0; z-index: 10;
+}
+.topbar-inner {
+  display: flex; align-items: center; justify-content: space-between;
+  height: 60px;
+}
+.brand {
+  display: flex; align-items: center; gap: 8px;
+  color: var(--green-600); font-weight: 600; font-size: 1.1rem;
+}
+.brand strong { color: var(--gray-900); }
+.topbar-link {
+  color: var(--gray-700);
+  font-size: 0.9rem;
+}
+
+/* ===== Hero / formulaire ===== */
+.main { padding: 48px 0 80px; }
+.hero {
+  text-align: center;
+  padding: 24px 0 48px;
+}
+.hero h1 {
+  font-size: 2.5rem;
+  line-height: 1.15;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+.hero-accent { color: var(--green-600); }
+.hero-sub {
+  font-size: 1.1rem;
+  color: var(--gray-700);
+  max-width: 640px;
+  margin: 0 auto 32px;
+}
+
+.audit-form {
+  display: flex;
+  gap: 8px;
+  max-width: 600px;
+  margin: 0 auto;
+}
+.audit-form input {
+  flex: 1;
+  padding: 14px 16px;
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-md);
+  background: var(--white);
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.audit-form input:focus {
+  border-color: var(--green-500);
+  box-shadow: 0 0 0 3px rgba(34,197,94,0.15);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 24px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--white);
+  background: var(--green-600);
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease;
+}
+.btn:hover { background: var(--green-700); text-decoration: none; }
+.btn:active { transform: scale(0.97); }
+.btn-ghost {
+  background: var(--white);
+  color: var(--gray-900);
+  border: 1px solid var(--gray-300);
+}
+.btn-ghost:hover { background: var(--gray-50); color: var(--gray-900); }
+
+.badges {
+  display: flex; gap: 12px;
+  justify-content: center; flex-wrap: wrap;
+  margin-top: 32px;
+}
+.badges li {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 14px;
+  background: var(--green-50);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  color: var(--green-700);
+}
+.badges .dot {
+  width: 6px; height: 6px;
+  background: var(--green-600);
+  border-radius: 50%;
+}
+
+/* ===== Erreur ===== */
+.error-card {
+  max-width: 540px; margin: 0 auto;
+  background: var(--white);
+  border-left: 4px solid var(--red);
+  padding: 24px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+.error-card h2 { color: var(--red); margin-bottom: 8px; }
+.error-card p { margin-bottom: 16px; color: var(--gray-700); }
+
+/* ===== Rapport — header ===== */
+.report-head {
+  margin-bottom: 32px;
+}
+.back-link {
+  display: inline-block;
+  margin-bottom: 16px;
+  color: var(--gray-500);
+  font-size: 0.9rem;
+}
+.report-url {
+  margin-bottom: 24px;
+  color: var(--gray-700);
+  font-size: 0.95rem;
+  word-break: break-all;
+}
+.report-url a {
+  font-weight: 600;
+}
+.report-meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.85rem;
+  color: var(--gray-500);
+}
+
+.score-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 32px;
+  padding: 28px 32px;
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  border-top: 6px solid var(--gray-300);
+}
+.score-card-a { border-top-color: var(--green-600); }
+.score-card-b { border-top-color: var(--green-500); }
+.score-card-c { border-top-color: var(--orange); }
+.score-card-d { border-top-color: var(--red); }
+.score-card-e { border-top-color: var(--red); }
+
+.score-number strong {
+  font-size: 3.5rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--gray-900);
+}
+.score-number span {
+  font-size: 1.2rem;
+  color: var(--gray-500);
+  margin-left: 4px;
+}
+.score-grade {
+  display: flex; align-items: center; gap: 16px;
+}
+.grade-letter {
+  width: 56px; height: 56px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1.8rem; font-weight: 700;
+  color: var(--white);
+  background: var(--green-600);
+  border-radius: 50%;
+}
+.score-card-c .grade-letter { background: var(--orange); }
+.score-card-d .grade-letter,
+.score-card-e .grade-letter { background: var(--red); }
+.grade-label {
+  font-size: 1rem;
+  color: var(--gray-700);
+  font-weight: 500;
+}
+
+.score-counts {
+  display: flex; flex-direction: column; gap: 4px;
+  font-size: 0.9rem;
+}
+.score-counts li strong { font-weight: 700; margin-right: 6px; }
+.count-pass strong { color: var(--green-600); }
+.count-warn strong { color: var(--orange); }
+.count-fail strong { color: var(--red); }
+
+/* ===== Catégories (jauges) ===== */
+.categories {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 32px 0;
+}
+.cat-card {
+  background: var(--white);
+  padding: 16px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+.cat-card h3 {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--gray-500);
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.cat-meter {
+  height: 8px;
+  background: var(--gray-100);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.cat-meter-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--green-500), var(--green-600));
+  transition: width 600ms ease;
+}
+.cat-score {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--gray-900);
+}
+
+/* ===== Détail par catégorie ===== */
+.cat-detail {
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.cat-detail h2 {
+  font-size: 1.2rem;
+  margin-bottom: 16px;
+  color: var(--gray-900);
+}
+
+.check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.check {
+  display: flex;
+  gap: 14px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--gray-200);
+  background: var(--gray-50);
+}
+.check-pass { border-color: rgba(22,163,74,0.3); background: var(--green-50); }
+.check-warn { border-color: rgba(245,158,11,0.3); background: var(--orange-50); }
+.check-fail { border-color: rgba(239,68,68,0.3); background: var(--red-50); }
+
+.check-icon {
+  flex-shrink: 0;
+  width: 28px; height: 28px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--white);
+}
+.check-pass .check-icon { background: var(--green-600); }
+.check-warn .check-icon { background: var(--orange); }
+.check-fail .check-icon { background: var(--red); }
+.check-info .check-icon { background: var(--gray-500); }
+
+.check-name {
+  display: block;
+  color: var(--gray-900);
+  margin-bottom: 4px;
+}
+.check-msg {
+  color: var(--gray-700);
+  font-size: 0.95rem;
+}
+.check-advice {
+  margin-top: 6px;
+  font-size: 0.88rem;
+  color: var(--gray-700);
+  background: var(--white);
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--green-600);
+}
+
+/* ===== CTA final ===== */
+.cta {
+  margin-top: 40px;
+  padding: 40px 24px;
+  background: linear-gradient(135deg, var(--green-600), var(--green-700));
+  color: var(--white);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+.cta h2 { font-size: 1.5rem; margin-bottom: 12px; }
+.cta p { margin-bottom: 24px; opacity: 0.95; }
+.cta .btn {
+  background: var(--white);
+  color: var(--green-700);
+}
+.cta .btn:hover {
+  background: var(--green-50);
+  color: var(--green-700);
+}
+
+/* ===== Footer ===== */
+.footer {
+  margin-top: 60px;
+  padding: 24px 0;
+  border-top: 1px solid var(--gray-200);
+  color: var(--gray-500);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 700px) {
+  .hero h1 { font-size: 1.9rem; }
+  .audit-form { flex-direction: column; }
+  .audit-form input { width: 100%; }
+  .btn { width: 100%; }
+  .score-card {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    text-align: center;
+  }
+  .score-grade { justify-content: center; }
+  .score-counts { flex-direction: row; justify-content: center; }
+}
+
+
+/* ============================================================
+   ====== TOOLBAR DU RAPPORT (bouton Print) ======
+   ============================================================ */
+.report-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.btn-print {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--gray-700);
+  background: var(--white);
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.btn-print:hover {
+  background: var(--green-50);
+  border-color: var(--green-500);
+  color: var(--green-700);
+}
+
+
+/* ============================================================
+   ====== IMPRESSION / EXPORT PDF ======
+   ============================================================
+   Quand l'utilisateur clique "Télécharger en PDF", le navigateur
+   utilise window.print() qui rend la page en utilisant ces règles.
+   On veut : pas de header/toolbar, économiser l'encre, garder
+   les couleurs des badges/icones. */
+@media print {
+  /* Éléments hors-rapport : on cache */
+  .topbar,
+  .footer,
+  .report-toolbar,
+  .back-link,
+  .btn-print,
+  .cta {
+    display: none !important;
+  }
+
+  /* Imprimer en couleurs vraies (sinon Chrome adoucit) */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body {
+    background: white !important;
+    color: black !important;
+    font-size: 11pt;
+  }
+  .container {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+  .main { padding: 0 !important; }
+
+  /* Score : on évite que ça soit coupé en 2 entre 2 pages */
+  .score-card,
+  .cat-detail,
+  .check {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  /* Marquage de l'URL auditée en haut de chaque page */
+  .report-head {
+    margin-bottom: 16px;
+  }
+  .report-url {
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 8px;
+  }
+
+  /* Ajoute "Audit Web — généré le ..." en bas */
+  .cat-detail:last-of-type::after {
+    content: "Audit généré par AuditWeb · " attr(data-print-date);
+    display: block;
+    margin-top: 24px;
+    font-size: 9pt;
+    color: #888;
+    text-align: center;
+  }
+}

@@ -1,0 +1,16 @@
+# Front controller : tout passe par public/index.php
+# Cette config marche sur Apache (Herd, AlwaysData).
+# Pour Nginx, il faudrait un équivalent dans le vhost.
+
+RewriteEngine On
+
+# 1) Si l'utilisateur tape /assets/foo.css → on sert /public/assets/foo.css
+RewriteCond %{REQUEST_URI} !^/public/
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ public/$1 [L]
+
+# 2) Sinon, route par défaut → public/index.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^.*$ public/index.php [L]
