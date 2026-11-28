@@ -5,6 +5,7 @@ namespace Audit\Checks;
 use Audit\CheckResult;
 use Audit\PageContext;
 use Audit\Status;
+use Audit\UrlGuard;
 
 /**
  * MobileCheck — adaptation mobile / responsive.
@@ -144,11 +145,17 @@ final class MobileCheck implements CheckInterface
      */
     private function fetchSilent(string $url): ?string
     {
+        // Anti-SSRF : la feuille CSS doit aussi pointer vers un serveur public
+        try {
+            $target = UrlGuard::check($url);
+        } catch (\RuntimeException) {
+            return null;
+        }
+
         $ch = curl_init();
-        curl_setopt_array($ch, [
+        curl_setopt_array($ch, UrlGuard::curlPinOptions($target) + [
             CURLOPT_URL            => $url,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_TIMEOUT        => self::FETCH_TIMEOUT,
             CURLOPT_CONNECTTIMEOUT => 2,
             CURLOPT_SSL_VERIFYPEER => true,

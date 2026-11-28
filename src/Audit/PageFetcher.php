@@ -41,34 +41,51 @@ final class PageFetcher
             throw new RuntimeException("URL invalide : $url");
         }
 
-        $ch = curl_init();
-        curl_setopt_array($ch, [
-            CURLOPT_URL            => $url,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HEADER         => true,           // inclut les headers dans la réponse
-            CURLOPT_FOLLOWLOCATION => true,           // suit les redirections
-            CURLOPT_MAXREDIRS      => 5,
-            CURLOPT_TIMEOUT        => $this->timeoutSeconds,
-            CURLOPT_CONNECTTIMEOUT => 5,
-            CURLOPT_USERAGENT      => $this->userAgent,
-            CURLOPT_SSL_VERIFYPEER => true,
-            CURLOPT_SSL_VERIFYHOST => 2,
-            CURLOPT_ENCODING       => '',             // accept gzip/deflate
-        ]);
+        // Suivi des redirections À LA MAIN : chaque nouvelle adresse repasse
+        // par le contrôle anti-SSRF (UrlGuard). Sinon, un site public pourrait
+        // nous rediriger vers http://127.0.0.1 et cURL suivrait sans broncher.
+        $totalTimeSec = 0.0;
+        $redirects    = 0;
+        while (true) {
+            $target = UrlGuard::check($url);
 
-        $response = curl_exec($ch);
+            $ch = curl_init();
+            curl_setopt_array($ch, UrlGuard::curlPinOptions($target) + [
+                CURLOPT_URL            => $url,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_HEADER         => true,           // inclut les headers dans la réponse
+                CURLOPT_TIMEOUT        => $this->timeoutSeconds,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_USERAGENT      => $this->userAgent,
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_SSL_VERIFYHOST => 2,
+                CURLOPT_ENCODING       => '',             // accept gzip/deflate
+            ]);
 
-        if ($response === false) {
-            $err = curl_error($ch);
+            $response = curl_exec($ch);
+
+            if ($response === false) {
+                $err = curl_error($ch);
+                curl_close($ch);
+                throw new RuntimeException("Impossible de récupérer l'URL : $err");
+            }
+
+            $statusCode    = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $headerSize    = (int) curl_getinfo($ch, CURLINFO_HEADER_SIZE);
+            $redirectUrl   = (string) curl_getinfo($ch, CURLINFO_REDIRECT_URL);
+            $totalTimeSec += (float) curl_getinfo($ch, CURLINFO_TOTAL_TIME);
             curl_close($ch);
-            throw new RuntimeException("Impossible de récupérer l'URL : $err");
-        }
 
-        $statusCode   = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $finalUrl     = (string) curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
-        $headerSize   = (int) curl_getinfo($ch, CURLINFO_HEADER_SIZE);
-        $totalTimeSec = (float) curl_getinfo($ch, CURLINFO_TOTAL_TIME);
-        curl_close($ch);
+            $isRedirect = $statusCode >= 300 && $statusCode < 400 && $redirectUrl !== '';
+            if (!$isRedirect) {
+                break; // réponse finale
+            }
+            if (++$redirects > 5) {
+                throw new RuntimeException("Trop de redirections (plus de 5).");
+            }
+            $url = $redirectUrl;
+        }
+        $finalUrl = $url;
 
         // Sépare headers et body
         $rawHeaders = substr($response, 0, $headerSize);
@@ -101,6 +118,10 @@ final class PageFetcher
     private function normalizeUrl(string $url): string
     {
         $url = trim($url);
+        // Un autre protocole (file://, ftp://, gopher://...) est refusé net
+        if (preg_match('#^[a-z][a-z0-9+.-]*://#i', $url) && !preg_match('#^https?://#i', $url)) {
+            throw new RuntimeException("Seules les adresses http:// et https:// sont acceptées.");
+        }
         if (!preg_match('#^https?://#i', $url)) {
             $url = 'https://' . $url;
         }
