@@ -68,6 +68,42 @@ function textFromCode(?string $code, string $pattern): ?string
     return null;
 }
 
+/**
+ * Cherche une vraie image sur le site audité, pour l'aperçu de partage :
+ *  1. l'image de partage déclarée (og:image), si elle existe ;
+ *  2. sinon le logo (une <img> dont le nom, le alt ou la classe contient "logo") ;
+ *  3. sinon la première photo (jpg, png, webp) de la page.
+ * Renvoie une URL absolue en http(s), ou null si rien ne convient.
+ */
+function siteImage(\Audit\PageContext $page, bool $ogOnly = false): ?string
+{
+    $candidates = [];
+    foreach ($page->queryAll('//meta[@property="og:image"]/@content') as $attr) {
+        $candidates[] = $attr->nodeValue;
+    }
+    if (!$ogOnly) {
+        $imgs = $page->queryAll('//img[@src]');
+        foreach ($imgs as $img) {
+            $hint = strtolower($img->getAttribute('src') . ' ' . $img->getAttribute('alt') . ' ' . $img->getAttribute('class'));
+            if (str_contains($hint, 'logo')) {
+                $candidates[] = $img->getAttribute('src');
+            }
+        }
+        foreach ($imgs as $img) {
+            if (preg_match('/\.(jpe?g|png|webp)(\?|$)/i', $img->getAttribute('src'))) {
+                $candidates[] = $img->getAttribute('src');
+            }
+        }
+    }
+    foreach ($candidates as $src) {
+        $url = \Audit\UrlGuard::absolute((string) $src, $page->url);
+        if ($url && preg_match('#^https?://#i', $url)) {
+            return $url;
+        }
+    }
+    return null;
+}
+
 /** Coupe un texte comme le fait Google dans ses résultats. */
 function serp(string $text, int $max): string
 {
@@ -215,6 +251,9 @@ function serp(string $text, int $max): string
             $titleAfter = textFromCode($rTitle?->after, '#<title>(.*?)</title>#s') ?? $titleNow;
             $descAfter  = textFromCode($rDesc?->after, '#content="(.*?)"#s') ?? $descNow;
 
+            $imgNow   = siteImage($audit->page, true);   // image de partage actuelle
+            $imgAfter = siteImage($audit->page);         // meilleure image trouvée sur le site
+
             $showGoogle = ($rTitle && $rTitle->before !== null) || ($rDesc && $rDesc->before !== null);
             $showSocial = $rOg && $rOg->before !== null;
         ?>
@@ -252,7 +291,11 @@ function serp(string $text, int $max): string
                 <div class="compare-col">
                   <span class="compare-label label-before">❌ Aujourd'hui</span>
                   <div class="social-card">
-                    <div class="social-img <?= $ogImage ? '' : 'social-img-empty' ?>"><?= $ogImage ? '🖼️ image' : 'Aucune image' ?></div>
+                    <?php if ($imgNow): ?>
+                      <img class="social-photo" src="<?= htmlspecialchars($imgNow) ?>" alt="Image de partage actuelle" loading="lazy" referrerpolicy="no-referrer">
+                    <?php else: ?>
+                      <div class="social-img social-img-empty">Aucune image</div>
+                    <?php endif; ?>
                     <div class="social-body">
                       <span class="social-host"><?= htmlspecialchars($host) ?></span>
                       <span class="social-title"><?= htmlspecialchars($ogTitle ? 'Titre présent' : 'Titre deviné par le réseau social') ?></span>
@@ -262,7 +305,11 @@ function serp(string $text, int $max): string
                 <div class="compare-col">
                   <span class="compare-label label-after">✅ Après correction</span>
                   <div class="social-card">
-                    <div class="social-img social-img-ok">Votre photo ou logo<br><small>1200 × 630 px</small></div>
+                    <?php if ($imgAfter): ?>
+                      <img class="social-photo" src="<?= htmlspecialchars($imgAfter) ?>" alt="Image du site utilisée pour le partage" loading="lazy" referrerpolicy="no-referrer">
+                    <?php else: ?>
+                      <div class="social-img social-img-ok">Votre photo ou logo<br><small>1200 × 630 px</small></div>
+                    <?php endif; ?>
                     <div class="social-body">
                       <span class="social-host"><?= htmlspecialchars($host) ?></span>
                       <span class="social-title"><?= htmlspecialchars(serp((string) ($titleNow ?: $titleAfter), 70)) ?></span>
