@@ -24,6 +24,19 @@ final class SiteProfile
     public readonly array   $services;     // jusqu'à 4 rubriques (menu ou sous-titres)
     public readonly ?string $color;        // couleur de la marque (meta theme-color)
     public readonly bool    $logoIsLight;  // logo blanc → à poser sur un fond foncé
+    /** @var string[] */
+    public readonly array   $nav;          // toutes les rubriques du menu
+    /** @var array<int, array{title:string, text:string, items:string[], image:?string}> */
+    public readonly array   $sections;     // les vraies sections de la page (titre h2 + textes + liste + image)
+    /** @var string[] */
+    public readonly array   $gallery;      // jusqu'à 6 photos du site
+    /** @var string[] */
+    public readonly array   $reviews;      // avis clients trouvés sur la page
+    public readonly ?string $address;      // adresse postale
+    public readonly ?string $hours;        // horaires d'ouverture
+    /** @var string[] */
+    public readonly array   $palette;      // couleurs de la marque, de la plus utilisée à la moins utilisée
+    public readonly ?string $font;         // police Google Fonts du site
 
     public function __construct(private readonly PageContext $page)
     {
@@ -32,10 +45,18 @@ final class SiteProfile
         $this->description = $this->findDescription();
         $this->phone       = $this->findPhone();
         $this->email       = $this->findEmail();
-        $this->logo        = $this->findImage(logoOnly: true);
+        $this->logo        = $this->findImage(logoOnly: true) ?? $this->findInlineSvgLogo();
         $this->photo       = $this->findImage(logoOnly: false);
         $this->services    = $this->findServices();
         $this->color       = $this->findColor();
+        $this->nav         = $this->findNav();
+        $this->sections    = $this->findSections();
+        $this->gallery     = $this->findGallery();
+        $this->reviews     = $this->findReviews();
+        $this->address     = $this->findAddress();
+        $this->hours       = $this->findHours();
+        $this->palette     = $this->findPalette();
+        $this->font        = $this->findFont();
         $this->logoIsLight = $this->logo !== null
             && (bool) preg_match('/(white|blanc|light|negati|inverse)/i', $this->logo);
     }
@@ -186,6 +207,261 @@ final class SiteProfile
     }
 
     // ------------------------------------------------------------------
+    //  Contenu détaillé (pour "reprendre le site en mieux")
+    // ------------------------------------------------------------------
+
+    /**
+     * Logo dessiné en SVG directement dans la page (pas de fichier image).
+     * On le transforme en image "data:" : affiché dans une <img>, un SVG ne
+     * peut exécuter aucun script → sans danger.
+     */
+    private function findInlineSvgLogo(): ?string
+    {
+        $xp = '//*[(contains(@class,"logo") or contains(@id,"logo") or contains(@class,"brand")) and not(@aria-hidden="true")]'
+            . '//*[local-name()="svg"][not(ancestor::*[@aria-hidden="true"])]';
+        foreach ($this->page->queryAll($xp) as $svg) {
+            $code = (string) $svg->ownerDocument->saveXML($svg);
+            if (strlen($code) < 200 || strlen($code) > 80000) {
+                continue; // trop petit (icône) ou trop lourd
+            }
+            // Le parseur HTML de PHP met les attributs en minuscules : on rétablit
+            // ceux du SVG qui sont sensibles à la casse (sinon le dessin est cassé).
+            $code = str_ireplace(
+                ['viewbox=', 'preserveaspectratio=', 'gradientunits=', 'gradienttransform=', 'patternunits=', 'clippathunits=', 'stddeviation='],
+                ['viewBox=', 'preserveAspectRatio=', 'gradientUnits=', 'gradientTransform=', 'patternUnits=', 'clipPathUnits=', 'stdDeviation='],
+                $code
+            );
+            if (!str_contains($code, 'xmlns=')) {
+                $code = preg_replace('/^<svg/i', '<svg xmlns="http://www.w3.org/2000/svg"', $code);
+            }
+            return 'data:image/svg+xml;base64,' . base64_encode($code);
+        }
+        return null;
+    }
+
+    /** Toutes les rubriques du menu principal, dans l'ordre. */
+    private function findNav(): array
+    {
+        $out = [];
+        foreach ($this->page->queryAll('//nav//a | //header//a') as $a) {
+            $t = $this->clean($this->text($a), 28);
+            if (mb_strlen($t) >= 3 && !preg_match('/\d{2}[\s.]?\d{2}/', $t)
+                && mb_strtolower($t) !== mb_strtolower($this->name) && !in_array($t, $out, true)) {
+                $out[] = $t;
+            }
+        }
+        return array_slice($out, 0, 6);
+    }
+
+    /**
+     * Découpe la page en sections : chaque <h2> ouvre une section, et on y
+     * range les paragraphes, les éléments de liste et la 1re image qui suivent.
+     * (On ignore le menu, l'en-tête et le pied de page.)
+     */
+    private function findSections(): array
+    {
+        $nodes = $this->page->queryAll(
+            '//body//*[self::h2 or self::p or self::li or self::img]'
+            . '[not(ancestor::nav) and not(ancestor::header) and not(ancestor::footer) and not(ancestor::script)]'
+        );
+        $sections = [];
+        $cur = null;
+        foreach ($nodes as $n) {
+            $tag = strtolower($n->nodeName);
+            if ($tag === 'h2') {
+                if ($cur && ($cur['text'] !== '' || $cur['items'])) {
+                    $sections[] = $cur;
+                }
+                $title = $this->clean($this->text($n), 70);
+                $cur = $title === '' ? null : ['title' => $title, 'text' => '', 'items' => [], 'image' => null];
+                continue;
+            }
+            if (!$cur) {
+                continue;
+            }
+            if ($tag === 'p' && mb_strlen($cur['text']) < 260) {
+                $t = $this->clean($this->text($n), 260);
+                if (mb_strlen($t) >= 25) {
+                    $cur['text'] = trim($cur['text'] . ' ' . $t);
+                }
+            } elseif ($tag === 'li' && count($cur['items']) < 6) {
+                $t = $this->clean($this->text($n), 70);
+                if (mb_strlen($t) >= 3) {
+                    $cur['items'][] = $t;
+                }
+            } elseif ($tag === 'img' && $cur['image'] === null) {
+                $cur['image'] = $this->absoluteImage($this->realSrc($n));
+            }
+        }
+        if ($cur && ($cur['text'] !== '' || $cur['items'])) {
+            $sections[] = $cur;
+        }
+        foreach ($sections as &$sec) {
+            $sec['text'] = $this->clean($sec['text'], 260);
+        }
+        return array_slice($sections, 0, 5);
+    }
+
+    /** Jusqu'à 6 vraies photos (pas les logos ni les icônes). */
+    private function findGallery(): array
+    {
+        $out = [];
+        foreach ($this->page->queryAll('//img[not(ancestor::header) and not(ancestor::nav)]') as $img) {
+            $src  = $this->realSrc($img);
+            $hint = strtolower($src . ' ' . $img->getAttribute('class') . ' ' . $img->getAttribute('alt'));
+            $w    = (int) $img->getAttribute('width');
+            if (!preg_match('/\.(jpe?g|png|webp|avif)(\?|$)/i', $src) || preg_match('/(logo|icon|picto|avatar|sprite|badge)/', $hint)
+                || ($w > 0 && $w < 150)) {
+                continue;
+            }
+            $url = $this->absoluteImage($src);
+            if ($url && !in_array($url, $out, true)) {
+                $out[] = $url;
+            }
+        }
+        return array_slice($out, 0, 6);
+    }
+
+    /** Avis clients : blocs dont la classe ou l'id parle d'avis / témoignage. */
+    private function findReviews(): array
+    {
+        $xp = '//*[contains(translate(@class,"AVISTEMOIGNRVWU","avistemoignrvwu"),"avis") or contains(@class,"temoign") '
+            . 'or contains(@class,"testimonial") or contains(@class,"review") or contains(@id,"avis") or contains(@id,"temoign") '
+            . 'or contains(@id,"testimonial") or contains(@id,"review")]//*[self::p or self::blockquote]';
+        $out = [];
+        foreach ($this->page->queryAll($xp) as $n) {
+            $t = $this->clean($this->text($n), 220);
+            if (mb_strlen($t) >= 40 && !in_array($t, $out, true)) {
+                $out[] = $t;
+            }
+        }
+        return array_slice($out, 0, 3);
+    }
+
+    /** Adresse postale française : "12 rue X, 92420 Vaucresson" ou au moins "92420 Vaucresson". */
+    private function findAddress(): ?string
+    {
+        $text = $this->visibleText();
+        $voie = '(?:rue|avenue|av\.|bd|boulevard|chemin|place|allée|allee|impasse|route|quai|cours|square|zone|za|zi)';
+        if (preg_match('/\d{1,4}\s?(?:bis|ter)?,?\s+' . $voie . '\s[^,\n]{2,50},?\s+\d{5}\s+[\p{Lu}][\p{L}\- ]{1,30}/iu', $text, $m)) {
+            return $this->clean($m[0], 90);
+        }
+        if (preg_match('/\b(?:7[5-8]|9[1-5]|[0-8]\d|9[0-5])\d{3}\s+[\p{Lu}][\p{L}\-]{2,30}(?:[\- ][\p{Lu}][\p{L}\-]+)?/u', $text, $m)) {
+            return $this->clean($m[0], 60);
+        }
+        return null;
+    }
+
+    /** Horaires : la phrase qui suit "Horaires" ou "Ouvert". */
+    private function findHours(): ?string
+    {
+        $text = preg_replace('/\s+/u', ' ', $this->visibleText());
+        if (preg_match('/(?:horaires?|ouvert)\s*:?\s*((?:du |de |lun|mar|mer|jeu|ven|sam|dim|7j|24h|\d{1,2}\s?h)[^.]{4,90})/iu', $text, $m)) {
+            return $this->clean(trim($m[1]), 90);
+        }
+        return null;
+    }
+
+    /**
+     * Couleurs de la marque : on compte les couleurs (#hex et rgb) dans le CSS
+     * interne et dans 2 feuilles CSS externes, puis on garde les couleurs
+     * "vives" (ni blanc, ni noir, ni gris), de la plus utilisée à la moins utilisée.
+     */
+    private function findPalette(): array
+    {
+        $css = '';
+        foreach ($this->page->queryAll('//style') as $st) {
+            $css .= $st->textContent;
+        }
+        $css .= ' ' . implode(' ', array_map(fn($n) => $n->nodeValue, $this->page->queryAll('//@style')));
+        $fetched = 0;
+        foreach ($this->page->queryAll('//link[@rel="stylesheet" and @href]') as $link) {
+            if ($fetched >= 2) {
+                break;
+            }
+            $url = UrlGuard::absolute($link->getAttribute('href'), $this->page->url);
+            if ($url && !str_contains($url, 'fonts.googleapis')) {
+                $css .= ' ' . ($this->fetchCss($url) ?? '');
+                $fetched++;
+            }
+        }
+
+        $counts = [];
+        if ($this->color) {
+            $counts[strtolower($this->color)] = 1000; // theme-color = choix explicite du site
+        }
+        preg_match_all('/#([0-9a-f]{6}|[0-9a-f]{3})\b/i', $css, $m);
+        foreach ($m[1] as $hex) {
+            $hex = strtolower(strlen($hex) === 3 ? $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2] : $hex);
+            $counts['#' . $hex] = ($counts['#' . $hex] ?? 0) + 1;
+        }
+        preg_match_all('/rgba?\(\s*(\d{1,3})[,\s]+(\d{1,3})[,\s]+(\d{1,3})/i', $css, $m, PREG_SET_ORDER);
+        foreach ($m as $c) {
+            $hex = sprintf('#%02x%02x%02x', min(255, (int) $c[1]), min(255, (int) $c[2]), min(255, (int) $c[3]));
+            $counts[$hex] = ($counts[$hex] ?? 0) + 1;
+        }
+        arsort($counts);
+        $vives = array_filter(array_keys($counts), fn($hex) => $this->isVivid($hex));
+        return array_slice(array_values($vives), 0, 3);
+    }
+
+    /** Police Google Fonts déclarée par le site (ex : "Montserrat"). */
+    private function findFont(): ?string
+    {
+        foreach ($this->page->queryAll('//link[contains(@href,"fonts.googleapis.com")]/@href') as $h) {
+            if (preg_match('/family=([A-Za-z0-9+ ]+)/', urldecode($h->nodeValue), $m)) {
+                return trim(str_replace('+', ' ', $m[1]));
+            }
+        }
+        return null;
+    }
+
+    /** Couleur "vive" : assez saturée, ni trop claire, ni trop sombre. */
+    private function isVivid(string $hex): bool
+    {
+        [$r, $g, $b] = array_map('hexdec', str_split(ltrim($hex, '#'), 2));
+        $max = max($r, $g, $b);
+        $min = min($r, $g, $b);
+        $lum = ($max + $min) / 2;
+        $sat = $max === $min ? 0 : ($max - $min) / (255 - abs($max + $min - 255));
+        return $sat > 0.35 && $lum > 35 && $lum < 225;
+    }
+
+    private function absoluteImage(string $src): ?string
+    {
+        $src = trim($src);
+        if ($src === '' || str_starts_with($src, 'data:')) {
+            return null;
+        }
+        $url = UrlGuard::absolute($src, $this->page->url);
+        return ($url && preg_match('#^https?://#i', $url)) ? $url : null;
+    }
+
+    /** Télécharge une feuille CSS (anti-SSRF, 3 s max, 1 Mo max). */
+    private function fetchCss(string $url): ?string
+    {
+        try {
+            $target = UrlGuard::check($url);
+        } catch (\RuntimeException) {
+            return null;
+        }
+        $ch = curl_init();
+        curl_setopt_array($ch, UrlGuard::curlPinOptions($target) + [
+            CURLOPT_URL              => $url,
+            CURLOPT_RETURNTRANSFER   => true,
+            CURLOPT_TIMEOUT          => 3,
+            CURLOPT_CONNECTTIMEOUT   => 2,
+            CURLOPT_ENCODING         => '',
+            CURLOPT_HTTP_VERSION   => CURL_HTTP_VERSION_1_1, // évite les serveurs HTTP/2 mal configurés
+            CURLOPT_USERAGENT        => 'Mozilla/5.0 (compatible; AuditWebBot/1.0)',
+            CURLOPT_NOPROGRESS       => false,
+            CURLOPT_XFERINFOFUNCTION => fn($ch, $t, $recu) => $recu > 1024 * 1024 ? 1 : 0,
+        ]);
+        $body = curl_exec($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        return ($body === false || $code >= 400) ? null : (string) $body;
+    }
 
     private function realSrc(\DOMElement $img): string
     {

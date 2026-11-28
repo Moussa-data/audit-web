@@ -74,6 +74,7 @@ final class PageFetcher
                 CURLOPT_SSL_VERIFYPEER => true,
                 CURLOPT_SSL_VERIFYHOST => 2,
                 CURLOPT_ENCODING       => '',             // accept gzip/deflate
+                CURLOPT_HTTP_VERSION   => CURL_HTTP_VERSION_1_1, // évite les serveurs HTTP/2 mal configurés
             ]);
 
             $ok = curl_exec($ch);

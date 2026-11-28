@@ -247,7 +247,7 @@ function serp(string $text, int $max): string
     ?>
     <section class="redesign">
       <h2>🎨 Votre site, avant / après refonte</h2>
-      <p class="redesign-sub">Une maquette créée automatiquement avec <strong>votre propre contenu</strong> : nom, textes, téléphone, photos.</p>
+      <p class="redesign-sub">Votre site <strong>remis en page</strong> avec votre propre contenu : vos couleurs, votre logo, vos rubriques, vos photos et vos coordonnées.</p>
 
       <div class="redesign-grid">
         <div class="redesign-col">
@@ -268,9 +268,9 @@ function serp(string $text, int $max): string
           <div class="redesign-head">
             <span class="compare-label label-after">✅ Après refonte</span>
             <div class="theme-switch" role="group" aria-label="Style de la maquette">
-              <button type="button" class="is-active" data-theme="theme-artisan">Artisan</button>
-              <button type="button" data-theme="theme-premium">Premium</button>
-              <button type="button" data-theme="theme-colore">Coloré</button>
+              <button type="button" class="is-active" data-theme="theme-clair">Clair</button>
+              <button type="button" data-theme="theme-sombre">Sombre</button>
+              <button type="button" data-theme="theme-marque">Couleurs de la marque</button>
             </div>
           </div>
           <div class="browser">
@@ -283,7 +283,7 @@ function serp(string $text, int $max): string
         </div>
       </div>
       <p class="preview-note">
-        Maquette d'exemple, non contractuelle. Les textes entre [crochets] sont à compléter.
+        Maquette d'exemple, non contractuelle, réalisée uniquement avec le contenu de votre site.
         Capture du site actuel réalisée par le service gratuit mShots (WordPress.com).
       </p>
     </section>
