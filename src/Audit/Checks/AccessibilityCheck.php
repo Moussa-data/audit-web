@@ -37,13 +37,11 @@ final class AccessibilityCheck implements CheckInterface
     {
         $allImages = $page->queryAll('//img');
         $withoutAlt = 0;
-        $firstBad   = null;
         foreach ($allImages as $img) {
             // alt absent OU alt vide avec image décorative non marquée
             $hasAlt = $img->hasAttribute('alt');
             if (!$hasAlt) {
                 $withoutAlt++;
-                $firstBad ??= $img; // 1re image fautive → exemple avant/après
             }
         }
         $total = count($allImages);
@@ -68,10 +66,6 @@ final class AccessibilityCheck implements CheckInterface
             advice: $withoutAlt > 0
                 ? 'Ajouter alt="description du visuel" sur chaque <img>. Pour les images décoratives, mettre alt="".'
                 : null,
-            before: $firstBad ? $page->snippet($firstBad) : null,
-            after:  $firstBad
-                ? preg_replace('/^<img/i', '<img alt="[Ce que montre l\'image, ex : Tableau électrique rénové]"', $page->snippet($firstBad))
-                : null,
         );
     }
 
@@ -90,8 +84,6 @@ final class AccessibilityCheck implements CheckInterface
                 status: Status::FAIL, weight: 5,
                 message: 'Attribut lang manquant — les lecteurs d\'écran ignorent la langue.',
                 advice: 'Ajouter <html lang="fr"> (ou en, es, etc. selon la langue principale).',
-                before: '<html>',
-                after:  '<html lang="fr">',
             );
     }
 
@@ -114,8 +106,7 @@ final class AccessibilityCheck implements CheckInterface
             $labelFor[$label->getAttribute('for')] = true;
         }
 
-        $orphans     = 0;
-        $firstOrphan = null;
+        $orphans = 0;
         foreach ($inputs as $input) {
             $id        = $input->getAttribute('id');
             $hasAriaLb = $input->hasAttribute('aria-label') || $input->hasAttribute('aria-labelledby');
@@ -125,7 +116,6 @@ final class AccessibilityCheck implements CheckInterface
 
             if (!$hasFor && !$isWrapped && !$hasAriaLb) {
                 $orphans++;
-                $firstOrphan ??= $input;
             }
         }
         $total = count($inputs);
@@ -140,10 +130,6 @@ final class AccessibilityCheck implements CheckInterface
             status: $status, message: $msg, weight: 5,
             advice: $orphans > 0
                 ? 'Lier chaque champ avec <label for="id"> ou utiliser aria-label.'
-                : null,
-            before: $firstOrphan ? $page->snippet($firstOrphan) : null,
-            after:  $firstOrphan
-                ? "<label>\n  [Nom du champ, ex : Votre e-mail]\n  " . $page->snippet($firstOrphan) . "\n</label>"
                 : null,
         );
     }

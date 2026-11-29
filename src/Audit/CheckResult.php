@@ -22,8 +22,6 @@ final class CheckResult
         public readonly string $message,     // ex: "Le site utilise HTTPS ✓"
         public readonly int    $weight = 10, // poids du critère dans le score global
         public readonly ?string $advice = null, // conseil actionnable optionnel
-        public readonly ?string $before = null, // extrait de code AVANT (trouvé sur le site)
-        public readonly ?string $after  = null, // le même extrait APRÈS correction
     ) {}
 
     /**

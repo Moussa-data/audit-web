@@ -54,8 +54,6 @@ final class FaviconCheck implements CheckInterface
             status: Status::FAIL, weight: 5,
             message: 'Aucune favicon (ni balise, ni fichier /favicon.ico) — onglet du navigateur générique.',
             advice: 'Ajouter <link rel="icon" type="image/svg+xml" href="/favicon.svg"> ou un favicon.ico à la racine.',
-            before: "<head>\n  <!-- aucune favicon -->\n</head>",
-            after:  "<head>\n  <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\">\n  <link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">\n</head>",
         )];
     }
 

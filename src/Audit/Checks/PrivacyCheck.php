@@ -151,16 +151,12 @@ final class PrivacyCheck implements CheckInterface
                 status: Status::WARN, weight: 6,
                 message: 'Un seul lien légal trouvé (mentions OU confidentialité).',
                 advice: 'Ajouter les deux : mentions légales (LCEN) ET politique de confidentialité (RGPD).',
-                before: "<footer>\n  <!-- un seul lien légal -->\n</footer>",
-                after:  "<footer>\n  <a href=\"/mentions-legales\">Mentions légales</a>\n  <a href=\"/confidentialite\">Politique de confidentialité</a>\n</footer>",
             ),
             default => new CheckResult(
                 name: 'Liens légaux', category: $this->category(),
                 status: Status::FAIL, weight: 6,
                 message: 'Aucun lien "mentions légales" ni "politique de confidentialité" — obligation légale.',
                 advice: 'Créer des pages dédiées et les linker depuis le footer.',
-                before: "<footer>\n  <!-- aucun lien légal -->\n</footer>",
-                after:  "<footer>\n  <a href=\"/mentions-legales\">Mentions légales</a>\n  <a href=\"/confidentialite\">Politique de confidentialité</a>\n</footer>",
             ),
         };
     }

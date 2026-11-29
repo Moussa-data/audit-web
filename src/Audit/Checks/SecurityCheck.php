@@ -48,8 +48,6 @@ final class SecurityCheck implements CheckInterface
                 status: Status::FAIL, weight: 20,
                 message: 'Le site n\'est PAS en HTTPS — danger pour la confidentialité.',
                 advice: 'Activer un certificat SSL gratuit (Let\'s Encrypt) et rediriger HTTP → HTTPS.',
-                before: "# .htaccess — aucune redirection\n# le site reste accessible en http://",
-                after:  "# .htaccess — forcer HTTPS\nRewriteEngine On\nRewriteCond %{HTTPS} off\nRewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]",
             );
     }
 
@@ -67,8 +65,6 @@ final class SecurityCheck implements CheckInterface
                 status: Status::WARN, weight: 6,
                 message: 'Header HSTS absent — le navigateur peut être forcé en HTTP.',
                 advice: 'Ajouter : Strict-Transport-Security: max-age=31536000; includeSubDomains',
-                before: "# .htaccess\n# (aucun en-tête HSTS)",
-                after:  "# .htaccess\nHeader always set Strict-Transport-Security \"max-age=31536000; includeSubDomains\"",
             );
     }
 
@@ -87,8 +83,6 @@ final class SecurityCheck implements CheckInterface
                 status: Status::WARN, weight: 4,
                 message: 'Header X-Content-Type-Options absent ou mal configuré.',
                 advice: 'Ajouter : X-Content-Type-Options: nosniff',
-                before: "# .htaccess\n# (aucun en-tête X-Content-Type-Options)",
-                after:  "# .htaccess\nHeader always set X-Content-Type-Options \"nosniff\"",
             );
     }
 
@@ -106,8 +100,6 @@ final class SecurityCheck implements CheckInterface
                 status: Status::INFO, weight: 4,
                 message: 'Header Referrer-Policy absent — recommandé mais pas critique.',
                 advice: 'Ajouter : Referrer-Policy: strict-origin-when-cross-origin',
-                before: "# .htaccess\n# (aucun en-tête Referrer-Policy)",
-                after:  "# .htaccess\nHeader always set Referrer-Policy \"strict-origin-when-cross-origin\"",
             );
     }
 }
